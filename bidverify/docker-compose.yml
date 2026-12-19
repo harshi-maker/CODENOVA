@@ -1,0 +1,15 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: bidverify-postgres
+    environment:
+      POSTGRES_DB: bidverify
+      POSTGRES_USER: bidverify_user
+      POSTGRES_PASSWORD: bidverify_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - bidverify_pg_data:/var/lib/postgresql/data
+
+volumes:
+  bidverify_pg_data:

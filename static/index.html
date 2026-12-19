@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GeM AI-Assisted Bid Compliance Engine</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">
+          <span class="tricolor-bar"></span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"/>
+            <path d="M9 12l2 2 4-4"/>
+          </svg>
+        </div>
+        <div>
+          <h1>GeM Compliance Engine</h1>
+          <p class="subtitle">AI-Assisted Procurement Governance · Human-in-the-Loop</p>
+        </div>
+      </div>
+
+      <nav class="nav-tabs">
+        <button class="nav-tab active" data-view="evaluation">Bid Evaluation</button>
+        <button class="nav-tab" data-view="collusion">Integrity & Collusion</button>
+        <button class="nav-tab" data-view="simulator">Policy Simulator</button>
+        <button class="nav-tab" data-view="audit">Audit Ledger</button>
+        <button class="nav-tab" data-view="docs">Sample PDFs</button>
+      </nav>
+
+      <div class="topbar-right">
+        <span id="dbBadge" class="chip chip-neutral">DB: …</span>
+        <button id="verifyChainTopBtn" class="btn btn-sm btn-outline">
+          <span class="dot dot-green" id="chainDot"></span>
+          Verify Ledger
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- KPI & Impact Strip -->
+    <section class="kpi-grid" id="kpiStrip">
+      <div class="kpi-card">
+        <span class="kpi-label">Active Tenders</span>
+        <span class="kpi-value" id="kpiTenders">—</span>
+        <span class="kpi-sub" id="kpiBidders">— bidders evaluated</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Avg Compliance Score</span>
+        <span class="kpi-value" id="kpiAvgScore">—</span>
+        <span class="kpi-sub" id="kpiPortalChecks">— portal checks run</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">High / Critical Risk</span>
+        <span class="kpi-value text-danger" id="kpiHighRisk">—</span>
+        <span class="kpi-sub" id="kpiRiskDist">Risk distribution</span>
+      </div>
+      <div class="kpi-card kpi-impact">
+        <span class="kpi-label">Procurement Time Saved</span>
+        <span class="kpi-value text-primary" id="kpiHoursSaved">—</span>
+        <span class="kpi-sub" id="kpiCycleRed">~88% faster vs manual</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Pending Sign-Off</span>
+        <span class="kpi-value text-warn" id="kpiPending">—</span>
+        <span class="kpi-sub" id="kpiOverrides">— human overrides</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Audit Chain</span>
+        <span class="kpi-value text-success" id="kpiChainStatus">Verified</span>
+        <span class="kpi-sub" id="kpiAuditCount">— SHA-256 events</span>
+      </div>
+    </section>
+
+    <!-- VIEW 1: BID EVALUATION -->
+    <section id="view-evaluation" class="view active">
+      <div class="layout-split">
+        <!-- Left: Tenders + Bidder Table + Comparison Chart -->
+        <div class="stack-col">
+          <div class="card main-panel">
+            <div class="card-header">
+              <div>
+                <h2>Tender Bid Evaluation</h2>
+                <p class="muted">Automated verification across 6 statutory portals + AI clause cross-checking.</p>
+              </div>
+              <div class="header-actions">
+                <select id="tenderSelect" class="select-input"></select>
+                <a id="exportCsvBtn" class="btn btn-light btn-sm" href="#" download>Export CSV</a>
+                <button id="openAddBidderBtn" class="btn btn-primary btn-sm">+ Add Bidder</button>
+              </div>
+            </div>
+
+            <div id="tenderMeta" class="tender-meta"></div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Bidder</th>
+                    <th>Bid (₹L)</th>
+                    <th>Portal Checks</th>
+                    <th>Score</th>
+                    <th>Risk</th>
+                    <th>AI Advisory</th>
+                    <th>Officer Sign-Off</th>
+                  </tr>
+                </thead>
+                <tbody id="biddersTableBody">
+                  <tr><td colspan="7" class="empty-cell">Loading bidders…</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="portal-legend">
+              <span><strong>Portals:</strong> U=Udyam · G=GSTN · M=MCA21 · E=EPFO/ESIC · D=DigiLocker · B=Debarment</span>
+              <span class="legend-dots">
+                <i class="pdot VERIFIED"></i> Verified
+                <i class="pdot WARNING"></i> Warning
+                <i class="pdot FAILED"></i> Failed
+              </span>
+            </div>
+          </div>
+
+          <!-- Score Comparison Visual Chart -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Bidder Compliance Comparison</h2>
+                <p class="muted">Side-by-side weighted score benchmark across all participating bidders.</p>
+              </div>
+            </div>
+            <div id="comparisonChart" class="chart-box"></div>
+          </div>
+        </div>
+
+        <!-- Right: Selected Bidder Detail Drawer / Panel -->
+        <div class="card detail-panel" id="bidderDetailPanel">
+          <div class="empty-detail">
+            <h3>Select a bidder to review</h3>
+            <p class="muted">Inspect compliance gauges, raw portal JSON, AI-parsed tender clauses, PDF reports, and execute Procurement Officer sign-off.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: BID INTEGRITY & COLLUSION -->
+    <section id="view-collusion" class="view">
+      <div class="layout-split">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Entity Relationship & Collusion Graph</h2>
+              <p class="muted">Maps competing bidders, directors (DIN), OEM sources, and CPPP/GeM debarment watchlists.</p>
+            </div>
+            <select id="collusionTenderSelect" class="select-input"></select>
+          </div>
+          <div id="collusionGraphWrap" class="graph-wrap"></div>
+          <div class="portal-legend">
+            <span>
+              <i class="pdot" style="background:#1e3a8a"></i> Bidder &nbsp;
+              <i class="pdot" style="background:#0284c7"></i> Director (DIN) &nbsp;
+              <i class="pdot" style="background:#7c3aed"></i> OEM &nbsp;
+              <i class="pdot" style="background:#dc2626"></i> Blacklist / Risk Hit
+            </span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Detected Bid-Rigging & Integrity Signals</h2>
+              <p class="muted">Automated cross-bidder anomaly analysis for the selected tender.</p>
+            </div>
+            <span id="collusionRiskBadge" class="badge badge-neutral">RISK: —</span>
+          </div>
+          <div id="collusionSignalsList" class="detail-body"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: POLICY SIMULATOR -->
+    <section id="view-simulator" class="view">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>What-If Tender Policy Simulator</h2>
+            <p class="muted">Tune Make-in-India (MII) local content and workforce thresholds in real time to preview qualification impact before publishing tender amendments.</p>
+          </div>
+          <select id="simTenderSelect" class="select-input"></select>
+        </div>
+        <div class="sim-controls">
+          <div class="sim-slider-box">
+            <div class="sim-label-row">
+              <strong>Minimum Local Content (MII Class-I Threshold)</strong>
+              <span id="simMiiVal" class="mono badge badge-info">50%</span>
+            </div>
+            <input type="range" id="simMiiSlider" min="0" max="80" step="5" value="50" />
+          </div>
+          <div class="sim-slider-box">
+            <div class="sim-label-row">
+              <strong>Minimum Active Employees (EPFO/ESIC)</strong>
+              <span id="simEmpVal" class="mono badge badge-info">15</span>
+            </div>
+            <input type="range" id="simEmpSlider" min="0" max="100" step="5" value="15" />
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Bidder</th>
+                <th>Current Score</th>
+                <th>Simulated Score</th>
+                <th>Delta</th>
+                <th>Current Risk</th>
+                <th>Simulated Risk</th>
+                <th>Simulated AI Advisory</th>
+              </tr>
+            </thead>
+            <tbody id="simTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: IMMUTABLE AUDIT TRAIL -->
+    <section id="view-audit" class="view">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Immutable SHA-256 Audit Trail</h2>
+            <p class="muted">Append-only cryptographic ledger capturing every portal API call, document parse, scoring run, and Procurement Officer sign-off.</p>
+          </div>
+          <div class="header-actions">
+            <select id="auditActorFilter" class="select-input">
+              <option value="">All Actors</option>
+              <option value="HUMAN_OFFICER">Human Officers</option>
+              <option value="SYSTEM_API">Portal Connectors</option>
+              <option value="AI_PARSER">AI Document Parser</option>
+              <option value="SCORING_ENGINE">Scoring Engine</option>
+            </select>
+            <button id="simulateTamperBtn" class="btn btn-danger btn-sm">Simulate Tamper Test</button>
+            <button id="verifyAuditBtn" class="btn btn-primary btn-sm">Verify Live Hash Chain</button>
+          </div>
+        </div>
+
+        <div id="auditVerifyBanner" class="banner banner-info hidden"></div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Timestamp (UTC)</th>
+                <th>Actor</th>
+                <th>Action</th>
+                <th>Outcome</th>
+                <th>Key Details</th>
+                <th>Hash Link (SHA-256)</th>
+              </tr>
+            </thead>
+            <tbody id="auditTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 5: SAMPLE PDF DOCUMENTS -->
+    <section id="view-docs" class="view">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Sample Bid Declaration PDFs</h2>
+            <p class="muted">Download these realistic generated GeM bid PDFs and upload them in any bidder's <strong>AI Doc Parser</strong> tab to test live OCR/NLP extraction & inconsistency detection.</p>
+          </div>
+        </div>
+        <div id="sampleDocsGrid" class="sample-docs-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal: Add New Bidder -->
+  <div id="addBidderModal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Register & Auto-Verify New Bidder</h3>
+        <button class="modal-close" id="closeAddBidderBtn">&times;</button>
+      </div>
+      <form id="addBidderForm" class="form-grid">
+        <label>Company Name
+          <input name="company_name" required placeholder="e.g., Deccan Tech Systems Pvt Ltd" />
+        </label>
+        <label>PAN
+          <input name="pan" required pattern="[A-Za-z]{5}[0-9]{4}[A-Za-z]" placeholder="ABCDE1234F" />
+        </label>
+        <label>GSTIN
+          <input name="gstin" required placeholder="29ABCDE1234F1Z5" />
+        </label>
+        <label>Udyam Number (optional)
+          <input name="udyam_number" placeholder="UDYAM-KR-03-0012345" />
+        </label>
+        <label>CIN (optional)
+          <input name="cin" placeholder="U72200KA2020PTC123456" />
+        </label>
+        <label>OEM Name (optional)
+          <input name="oem_name" placeholder="e.g., Deccan Hardware India" />
+        </label>
+        <label>Bid Amount (₹ Lakhs)
+          <input name="bid_amount_lakhs" type="number" step="0.1" min="1" value="425" required />
+        </label>
+        <label>Claimed MII Local Content (%)
+          <input name="claimed_mii_pct" type="number" step="0.1" min="0" max="100" value="58" required />
+        </label>
+        <label>State
+          <input name="state" value="Karnataka" required />
+        </label>
+        <label class="checkbox-label">
+          <input name="claimed_msme_exemption" type="checkbox" checked />
+          Claims MSME EMD Exemption
+        </label>
+        <div class="modal-footer full-span">
+          <button type="button" class="btn btn-light" id="cancelAddBidderBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Register & Run Portal Checks</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Clarification Notice Draft -->
+  <div id="clarifyModal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-box" style="width:min(720px, 95vw);">
+      <div class="modal-header">
+        <h3>AI-Drafted GeM Clarification Notice</h3>
+        <button class="modal-close" id="closeClarifyBtn">&times;</button>
+      </div>
+      <p class="muted" style="margin-bottom:8px;">Review and edit prior to official dispatch. Human Procurement Officer approval required.</p>
+      <textarea id="clarifyText" rows="16" class="mono" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; background:#f8fafc; font-size:11.5px; line-height:1.55;"></textarea>
+      <div class="modal-footer" style="margin-top:10px;">
+        <button type="button" class="btn btn-light" id="copyClarifyBtn">Copy Notice</button>
+        <button type="button" class="btn btn-primary" id="downloadClarifyBtn">Download .TXT</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Live Portal Verification Pipeline -->
+  <div id="pipelineModal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-box" style="width:min(520px, 94vw);">
+      <div class="modal-header">
+        <h3>Running Live Multi-Portal Verification</h3>
+      </div>
+      <p class="muted" id="pipelineSubtitle" style="margin-bottom:12px;">Contacting statutory APIs and cryptographic document vault…</p>
+      <div id="pipelineSteps" class="pipeline-list"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
