@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.venv/
+venv/
+env/
+
+# Databases & local uploads
+*.db
+*.sqlite
+*.sqlite3
+uploads/
+bidverify/backend/uploads/
+
+# Node / Vite
+node_modules/
+bidverify/frontend/node_modules/
+dist/
+bidverify/frontend/dist/
+*.local
+
+# Environment & IDE
+.env
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

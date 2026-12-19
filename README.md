@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # GeM AI-Assisted Bid Compliance Engine
 
 An AI-assisted procurement compliance verification system for **Government e-Marketplace (GeM)** tenders that automates statutory checks, document clause extraction, inconsistency detection, and risk scoring while **preserving final human Procurement Officer decision authority** via a tamper-evident SHA-256 audit trail.
@@ -51,3 +52,7 @@ python -m uvicorn app.main:app --reload --port 8000
 ```bash
 python tests/test_api.py
 ```
+=======
+# CODENOVA
+AI-Powered Integrated Bid Compliance Verification Platform for GeM Procurement
+>>>>>>> 4da7d339ab5d2310cf34a646ce26104dccf86f42
